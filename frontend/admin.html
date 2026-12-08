@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mess Bazar Admin — মাস্টার কন্ট্রোল রুম</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f1f5f9; margin: 0; padding: 14px; color: #0f172a; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    h2 { margin-top: 0; font-size: 18px; color: #15803d; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .auth-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; width: 100%; }
+    button { background: #15803d; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: #0284c7; }
+    button.danger { background: #dc2626; padding: 8px 11px; }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 9px 8px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; font-weight: 700; }
+    .row-inputs { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1.1fr auto; gap: 6px; margin-bottom: 8px; align-items: center; }
+    .zone-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 10px; background: #f8fafc; }
+    .zone-title { font-weight: 700; color: #0f172a; font-size: 15px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge-confirmed { background: #dbeafe; color: #1d4ed8; }
+    .badge-delivered { background: #dcfce7; color: #15803d; }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+    .empty-msg { color: #64748b; font-size: 14px; padding: 10px 0; }
+    @media (max-width: 680px) {
+      .row-inputs { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2>
+        <span>🔐 Mess Bazar অ্যাডমিন কন্ট্রোল রুম</span>
+        <a href="/delivery.html" style="font-size:13px; color:#0284c7; text-decoration:none;">🚚 ডেলিভারি ম্যান ভিউ →</a>
+      </h2>
+      <div class="auth-bar">
+        <input type="password" id="adminToken" placeholder="আপনার গোপন অ্যাডমিন টোকেন লিখুন..." autocomplete="off" style="flex:1; min-width:220px;" />
+        <button onclick="saveToken()">টোকেন সেভ ও সব ডেটা লোড</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💰 আজকের সবজি ও পণ্যের দাম আপডেট</h2>
+      <div id="priceRows">
+        <div class="row-inputs">
+          <input type="text" class="p-name" value="আলু" placeholder="পণ্যের নাম" />
+          <input type="text" class="p-unit" value="কেজি" placeholder="একক" />
+          <input type="number" class="p-buy" value="24" placeholder="কেনা দাম" />
+          <input type="number" class="p-sell" value="30" placeholder="বিক্রয় দাম" />
+          <select class="p-stock">
+            <option value="true" selected>ইন স্টক</option>
+            <option value="false">স্টক নেই</option>
+          </select>
+          <button class="danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+        <div class="row-inputs">
+          <input type="text" class="p-name" value="পেঁয়াজ" placeholder="পণ্যের নাম" />
+          <input type="text" class="p-unit" value="কেজি" placeholder="একক" />
+          <input type="number" class="p-buy" value="65" placeholder="কেনা দাম" />
+          <input type="number" class="p-sell" value="74" placeholder="বিক্রয় দাম" />
+          <select class="p-stock">
+            <option value="true" selected>ইন স্টক</option>
+            <option value="false">স্টক নেই</option>
+          </select>
+          <button class="danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+        <div class="row-inputs">
+          <input type="text" class="p-name" value="ফার্মের ডিম" placeholder="পণ্যের নাম" />
+          <input type="text" class="p-unit" value="ডজন" placeholder="একক" />
+          <input type="number" class="p-buy" value="132" placeholder="কেনা দাম" />
+          <input type="number" class="p-sell" value="142" placeholder="বিক্রয় দাম" />
+          <select class="p-stock">
+            <option value="true" selected>ইন স্টক</option>
+            <option value="false">স্টক নেই</option>
+          </select>
+          <button class="danger" onclick="this.parentElement.remove()">X</button>
+        </div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="secondary" onclick="addPriceRow()">+ নতুন আইটেম যোগ করুন</button>
+        <button onclick="submitPrices()">সব দাম লাইভ আপডেট করুন</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🚜 ভোরের বাজার লিস্ট (৪% ওজন ঘাটতি বাফারসহ)</h2>
+      <button onclick="loadSourcing()">সোর্সিং লিস্ট রিফ্রেশ করুন</button>
+      <table id="sourcingTable">
+        <thead>
+          <tr><th>পণ্যের নাম</th><th>মেসের মোট অর্ডার</th><th>বাজার থেকে কিনবেন (+বাফারসহ)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="3" class="empty-msg">তালিকা দেখতে ওপরের বাটনে ক্লিক করুন...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🚚 খুলনা এলাকাভিত্তিক ডেলিভারি রুট</h2>
+      <button class="secondary" onclick="loadRoutes()">ডেলিভারি রুট রিফ্রেশ করুন</button>
+      <div id="routeOutput" class="empty-msg">রুট দেখতে ওপরের বাটনে ক্লিক করুন...</div>
+    </div>
+
+    <div class="card">
+      <h2>📸 ভেরিফায়েড কাস্টমার ফটো রিভিউ নিয়ন্ত্রণ</h2>
+      <button class="secondary" onclick="loadReviews()">রিভিউ তালিকা রিফ্রেশ করুন</button>
+      <table id="reviewsTable">
+        <thead>
+          <tr><th>মেস ও এলাকা</th><th>অর্ডার / ফোন</th><th>মতামত</th><th>অবস্থা</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" class="empty-msg">রিভিউ দেখতে ওপরের বাটনে ক্লিক করুন...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>📣 কাস্টমার অভিযোগ ও সাপোর্ট তালিকা</h2>
+      <button class="secondary" onclick="loadComplaints()">অভিযোগ তালিকা রিফ্রেশ করুন</button>
+      <table id="complaintsTable">
+        <thead>
+          <tr><th>মেস, এলাকা ও ফোন</th><th>অভিযোগের বিবরণ</th><th>সময় / পিন</th><th>অ্যাকশন</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" class="empty-msg">অভিযোগ দেখতে ওপরের বাটনে ক্লিক করুন...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById("adminToken");
+    tokenInput.value = sessionStorage.getItem("admin_token") || "";
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    }
+
+    function getHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "x-admin-token": tokenInput.value.trim()
+      };
+    }
+
+    function saveToken() {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        alert("অনুগ্রহ করে আগে আপনার অ্যাডমিন টোকেন লিখুন।");
+        return;
+      }
+      sessionStorage.setItem("admin_token", token);
+      loadSourcing();
+      loadRoutes();
+      loadReviews();
+      loadComplaints();
+    }
+
+    function addPriceRow() {
+      const div = document.createElement("div");
+      div.className = "row-inputs";
+      div.innerHTML = `
+        <input type="text" class="p-name" placeholder="পণ্যের নাম" />
+        <input type="text" class="p-unit" value="কেজি" placeholder="একক" />
+        <input type="number" class="p-buy" placeholder="কেনা দাম" />
+        <input type="number" class="p-sell" placeholder="বিক্রয় দাম" />
+        <select class="p-stock">
+          <option value="true" selected>ইন স্টক</option>
+          <option value="false">স্টক নেই</option>
+        </select>
+        <button class="danger" onclick="this.parentElement.remove()">X</button>
+      `;
+      document.getElementById("priceRows").appendChild(div);
+    }
+
+    async function submitPrices() {
+      const rows = document.querySelectorAll(".row-inputs");
+      const items = [];
+      rows.forEach(r => {
+        const name = r.querySelector(".p-name").value.trim();
+        const unit = r.querySelector(".p-unit").value.trim() || "কেজি";
+        const buy = parseFloat(r.querySelector(".p-buy").value);
+        const sell = parseFloat(r.querySelector(".p-sell").value);
+        const inStock = r.querySelector(".p-stock").value === "true";
+        if (name && buy > 0 && sell > 0) {
+          items.push({ item_name: name, unit, farmer_buy_price: buy, mess_sell_price: sell, in_stock: inStock });
+        }
+      });
+
+      if (items.length === 0) {
+        alert("অনুগ্রহ করে অন্তত একটি পণ্যের নাম, কেনা দাম ও বিক্রয় দাম সঠিকভাবে লিখুন।");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/admin/prices/update", {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(items)
+        });
+        const data = await res.json();
+        alert(res.ok ? `সফলভাবে ${data.updated_count}টি পণ্যের দাম আপডেট হয়েছে!` : `ত্রুটি: ${data.detail}`);
+      } catch (err) {
+        alert("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।");
+      }
+    }
+
+    async function loadSourcing() {
+      const tbody = document.querySelector("#sourcingTable tbody");
+      try {
+        const res = await fetch("/api/admin/sourcing-list", { headers: getHeaders() });
+        const data = await res.json();
+        if (!res.ok) return alert(data.detail || "সোর্সিং লিস্ট লোড করা যায়নি।");
+
+        const list = data.sourcing_summary || [];
+        tbody.innerHTML = "";
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="3" class="empty-msg">এখনো কোনো কনফার্মড মেস অর্ডার জমা পড়েনি।</td></tr>`;
+          return;
+        }
+
+        list.forEach(row => {
+          const buyQty = row.buy_with_buffer ?? row.buy_with_4_percent_buffer ?? "";
+          tbody.innerHTML += `<tr>
+            <td><strong>${escapeHtml(row.item)}</strong></td>
+            <td>${escapeHtml(row.mess_ordered_qty)}</td>
+            <td style="color:#15803d;font-weight:700">${escapeHtml(buyQty)}</td>
+          </tr>`;
+        });
+      } catch (err) {
+        alert("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।");
+      }
+    }
+
+    async function loadRoutes() {
+      const container = document.getElementById("routeOutput");
+      try {
+        const res = await fetch("/api/admin/delivery-routes", { headers: getHeaders() });
+        const data = await res.json();
+        if (!res.ok) {
+          container.innerHTML = `<div class="empty-msg" style="color:#dc2626;">${escapeHtml(data.detail || "রুট লোড করা যায়নি।")}</div>`;
+          return;
+        }
+
+        const routes = data.zones || data.routes || data;
+        const zones = Object.keys(routes || {});
+        if (zones.length === 0) {
+          container.innerHTML = `<div class="empty-msg">আজ ডেলিভারির জন্য কোনো অর্ডার নেই।</div>`;
+          return;
+        }
+
+        let html = "";
+        zones.forEach(zone => {
+          const orders = routes[zone] || [];
+          html += `<div class="zone-box">
+            <div class="zone-title">
+              <span>📍 ${escapeHtml(zone)}</span>
+              <span>মোট অর্ডার: ${orders.length}টি</span>
+            </div>
+            <table>
+              <thead>
+                <tr><th>মেস ও ঠিকানা</th><th>বাজারের তালিকা</th><th>বিল ও অবস্থা</th><th>অ্যাকশন</th></tr>
+              </thead>
+              <tbody>`;
+          orders.forEach(o => {
+            const status = o.order_status || "Confirmed";
+            const badgeClass = status === "Delivered" ? "badge-delivered" : (status === "Pending" ? "badge-pending" : "badge-confirmed");
+            const actionBtn = status === "Delivered"
+              ? `<span style="color:#15803d;font-weight:600;">✓ সম্পন্ন</span>`
+              : `<button class="small" onclick="markDelivered(${o.id})">ডেলিভার্ড করুন</button>`;
+            html += `<tr>
+              <td><strong>${escapeHtml(o.mess_name)}</strong><br/><small>${escapeHtml(o.address || "")}</small><br/><small>📞 ${escapeHtml(o.phone)}</small></td>
+              <td>${escapeHtml(o.items_summary)}</td>
+              <td><strong>${escapeHtml(o.total_amount)}৳</strong><br/><span class="badge ${badgeClass}">${escapeHtml(status)}</span></td>
+              <td>${actionBtn}</td>
+            </tr>`;
+          });
+          html += `</tbody></table></div>`;
+        });
+        container.innerHTML = html;
+      } catch (err) {
+        container.innerHTML = `<div class="empty-msg" style="color:#dc2626;">সার্ভারের সাথে সংযোগ করা যাচ্ছে না।</div>`;
+      }
+    }
+
+    async function markDelivered(orderId) {
+      if (!confirm("অর্ডারটি কি ডেলিভারি সম্পন্ন ও পেমেন্ট প্রাপ্ত হিসেবে চিহ্নিত করবেন?")) return;
+      try {
+        const res = await fetch(`/api/admin/orders/${orderId}/deliver`, {
+          method: "POST",
+          headers: getHeaders()
+        });
+        const data = await res.json();
+        if (res.ok) {
+          loadRoutes();
+        } else {
+          alert(data.detail || "স্ট্যাটাস আপডেট করা যায়নি।");
+        }
+      } catch (err) {
+        alert("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।");
+      }
+    }
+
+    async function loadReviews() {
+      const tbody = document.querySelector("#reviewsTable tbody");
+      try {
+        const res = await fetch("/api/admin/reviews", { headers: getHeaders() });
+        const data = await res.json();
+        if (!res.ok) return;
+
+        const reviews = data.reviews || [];
+        tbody.innerHTML = "";
+        if (reviews.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="empty-msg">এখনো কোনো কাস্টমার রিভিউ জমা পড়েনি।</td></tr>`;
+          return;
+        }
+
+        reviews.forEach(r => {
+          tbody.innerHTML += `<tr>
+            <td><strong>${escapeHtml(r.mess_name)}</strong><br/><small>${escapeHtml(r.zone)}</small></td>
+            <td>${escapeHtml(r.order_code || r.order_id)}<br/><small>${escapeHtml(r.phone || "")}</small></td>
+            <td>${escapeHtml(r.comment)}<br/><a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener">ছবি দেখুন</a></td>
+            <td><button class="small" onclick="toggleReview(${r.id})">${r.is_visible ? "দৃশ্যমান (লুকান)" : "লুকানো (দেখান)"}</button></td>
+          </tr>`;
+        });
+      } catch (err) {
+        alert("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।");
+      }
+    }
+
+    async function toggleReview(id) {
+      try {
+        const res = await fetch(`/api/admin/reviews/${id}/toggle`, {
+          method: "POST",
+          headers: getHeaders()
+        });
+        if (res.ok) loadReviews();
+      } catch (err) {
+        alert("রিভিউ পরিবর্তন করা যায়নি।");
+      }
+    }
+
+    async function loadComplaints() {
+      const tbody = document.querySelector("#complaintsTable tbody");
+      try {
+        const res = await fetch("/api/admin/complaints", { headers: getHeaders() });
+        const data = await res.json();
+        if (!res.ok) return;
+
+        const complaints = data.complaints || [];
+        tbody.innerHTML = "";
+        if (complaints.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="empty-msg">এখনো কোনো কাস্টমার অভিযোগ জমা পড়েনি।</td></tr>`;
+          return;
+        }
+
+        complaints.forEach(c => {
+          const timeShort = c.timestamp ? c.timestamp.replace("T", " ").slice(0, 16) : "";
+          tbody.innerHTML += `<tr>
+            <td><strong>${escapeHtml(c.mess_name)}</strong><br/><small>${escapeHtml(c.area)}</small><br/><small>📞 ${escapeHtml(c.phone)}</small></td>
+            <td>${escapeHtml(c.complaint_text)}</td>
+            <td><small>${escapeHtml(timeShort)}</small>${c.order_pin ? `<br/><small>পিন: ${escapeHtml(c.order_pin)}</small>` : ""}</td>
+            <td><button class="danger small" onclick="deleteComplaint(${c.index})">মুছুন</button></td>
+          </tr>`;
+        });
+      } catch (err) {
+        alert("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।");
+      }
+    }
+
+    async function deleteComplaint(index) {
+      if (!confirm("এই অভিযোগটি তালিকা থেকে মুছে ফেলবেন?")) return;
+      try {
+        const res = await fetch(`/api/admin/complaints/${index}`, {
+          method: "DELETE",
+          headers: getHeaders()
+        });
+        if (res.ok) loadComplaints();
+      } catch (err) {
+        alert("অভিযোগ মুছে ফেলা যায়নি।");
+      }
+    }
+
+    if (tokenInput.value) {
+      loadSourcing();
+      loadRoutes();
+      loadReviews();
+      loadComplaints();
+    }
+  </script>
+</body>
+</html>

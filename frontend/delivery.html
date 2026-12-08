@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mess Bazar Rider — ডেলিভারি চেকলিস্ট</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f1f5f9; margin: 0; padding: 12px; color: #0f172a; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .top { background: #0f172a; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    .top-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .controls { display: flex; gap: 6px; margin-top: 10px; }
+    input, button { padding: 9px 10px; border-radius: 6px; border: none; font-size: 14px; }
+    input { flex: 1; }
+    button { background: #22c55e; color: #052e16; font-weight: 700; cursor: pointer; }
+    button:hover { opacity: 0.92; }
+    .summary-bar { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600; }
+    .zone-title { background: #dcfce7; color: #166534; padding: 8px 12px; border-radius: 6px; font-weight: 700; margin: 14px 0 8px; display: flex; justify-content: space-between; }
+    .order-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .order-card.done { opacity: 0.58; background: #f8fafc; }
+    .order-card.done .order-details { text-decoration: line-through; }
+    input[type="checkbox"] { width: 24px; height: 24px; flex: none; margin-top: 2px; cursor: pointer; accent-color: #15803d; }
+    .call-link { color: #0284c7; text-decoration: none; font-weight: 600; }
+    .empty-msg { background: #fff; padding: 16px; border-radius: 8px; text-align: center; color: #64748b; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top">
+      <div class="top-header">
+        <strong>🚚 সকালের ডেলিভারি চেকলিস্ট (খুলনা)</strong>
+        <a href="/admin.html" style="color:#93c5fd; font-size:13px; text-decoration:none;">← অ্যাডমিন প্যানেল</a>
+      </div>
+      <div class="controls">
+        <input type="password" id="riderToken" placeholder="আপনার গোপন অ্যাডমিন/রাইডার টোকেন লিখুন..." autocomplete="off" />
+        <button onclick="fetchDeliveries()">লোড করুন</button>
+      </div>
+    </div>
+
+    <div id="summaryBar" class="summary-bar" style="display:none;"></div>
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const tokenEl = document.getElementById("riderToken");
+    tokenEl.value = sessionStorage.getItem("admin_token") || "";
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    }
+
+    async function fetchDeliveries() {
+      const token = tokenEl.value.trim();
+      if (!token) {
+        alert("অনুগ্রহ করে আগে টোকেন লিখুন।");
+        return;
+      }
+      sessionStorage.setItem("admin_token", token);
+
+      const list = document.getElementById("list");
+      const summaryBar = document.getElementById("summaryBar");
+      list.innerHTML = `<div class="empty-msg">ডেলিভারি তালিকা লোড হচ্ছে...</div>`;
+
+      try {
+        const res = await fetch("/api/admin/delivery-routes", {
+          headers: { "x-admin-token": token }
+        });
+        const data = await res.json();
+        list.innerHTML = "";
+
+        if (!res.ok) {
+          summaryBar.style.display = "none";
+          return alert(data.detail || "টোকেন সঠিক নয়।");
+        }
+
+        const zoneMap = data.zones || data.routes || (typeof data === "object" && data !== null ? data : {});
+        const entries = Object.entries(zoneMap);
+
+        if (entries.length === 0) {
+          summaryBar.style.display = "none";
+          list.innerHTML = `<div class="empty-msg">আজ ডেলিভারির জন্য কোনো অর্ডার নেই।</div>`;
+          return;
+        }
+
+        let totalOrders = 0;
+        let pendingOrders = 0;
+        let totalCodCash = 0;
+
+        for (const [zone, orders] of entries) {
+          if (!Array.isArray(orders) || orders.length === 0) continue;
+
+          list.innerHTML += `<div class="zone-title">
+            <span>📍 এলাকা: ${escapeHtml(zone)}</span>
+            <span>${orders.length}টি মেস</span>
+          </div>`;
+
+          orders.forEach((ord) => {
+            const isDone = ord.order_status === "Delivered";
+            const amount = Number(ord.total_amount || 0);
+            totalOrders += 1;
+            if (!isDone) {
+              pendingOrders += 1;
+              totalCodCash += amount;
+            }
+
+            const phoneClean = String(ord.phone || "").replace(/[^0-9+]/g, "");
+            const card = document.createElement("div");
+            card.className = `order-card ${isDone ? "done" : ""}`;
+            card.innerHTML = `
+              <input type="checkbox" ${isDone ? "checked disabled" : ""} onchange="toggleDone(${ord.id}, ${amount}, this)" />
+              <div class="order-details">
+                <strong>${escapeHtml(ord.mess_name || "মেস")}</strong> — <small>${escapeHtml(ord.order_code || "")}</small><br/>
+                <small>🏠 ঠিকানা: ${escapeHtml(ord.address || zone)}</small><br/>
+                <small>📞 ফোন: <a class="call-link" href="tel:${escapeHtml(phoneClean)}">${escapeHtml(ord.phone || "")}</a></small><br/>
+                <small>🛒 বাজার: ${escapeHtml(ord.items_summary || "")}</small><br/>
+                <strong style="color:#15803d">আদায়যোগ্য বিল: ৳${amount} (COD)</strong>
+              </div>
+            `;
+            list.appendChild(card);
+          });
+        }
+
+        summaryBar.style.display = "flex";
+        summaryBar.innerHTML = `
+          <span>📦 বাকি ডেলিভারি: ${pendingOrders} / ${totalOrders}টি</span>
+          <span style="color:#15803d;">💵 আদায়যোগ্য নগদ: ৳${totalCodCash}</span>
+        `;
+      } catch (err) {
+        summaryBar.style.display = "none";
+        list.innerHTML = `<div class="empty-msg" style="color:#dc2626;">সার্ভারের সাথে সংযোগ করা যাচ্ছে না।</div>`;
+      }
+    }
+
+    async function toggleDone(orderId, amount, checkbox) {
+      if (!checkbox.checked) return;
+      if (!confirm(`অর্ডারটি কি ডেলিভারি সম্পন্ন এবং ৳${amount} ক্যাশ বুঝে পেয়েছেন?`)) {
+        checkbox.checked = false;
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/admin/orders/${orderId}/deliver`, {
+          method: "POST",
+          headers: { "x-admin-token": tokenEl.value.trim() }
+        });
+        if (res.ok) {
+          checkbox.disabled = true;
+          checkbox.parentElement.classList.add("done");
+          fetchDeliveries();
+        } else {
+          checkbox.checked = false;
+          alert("ডেলিভারি আপডেট ব্যর্থ হয়েছে। টোকেন চেক করুন।");
+        }
+      } catch (err) {
+        checkbox.checked = false;
+        alert("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।");
+      }
+    }
+
+    if (tokenEl.value) {
+      fetchDeliveries();
+    }
+  </script>
+</body>
+</html>

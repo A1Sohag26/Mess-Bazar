@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mess Bazar</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#15803d" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans Bengali', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    html, body { width: 100%; height: 100dvh; background: #f1f5f9; overflow: hidden; }
+
+    /* সরু আধুনিক স্ক্রলবার */
+    .chat-box::-webkit-scrollbar,
+    .ms-rev-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-box::-webkit-scrollbar-track,
+    .ms-rev-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-box::-webkit-scrollbar-thumb,
+    .ms-rev-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .chat-box::-webkit-scrollbar-thumb:hover,
+    .ms-rev-scroll::-webkit-scrollbar-thumb:hover {
+      background: #86efac;
+    }
+    .chat-box, .ms-rev-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    /* ফুল-ফ্রেম মূল কাঠামো */
+    .shell {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+    }
+
+    /* ওপরের ফুল-উইডথ নেভিগেশন বার */
+    .topbar {
+      height: 62px;
+      flex: none;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      z-index: 30;
+    }
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0 20px;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+      flex: none;
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #14532d;
+      letter-spacing: -0.2px;
+    }
+
+    /* ডান কোণার বেগুনি অথেনটিকেশন সেকশন */
+    .purple-auth-zone {
+      background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%);
+      padding: 0 22px 0 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom-left-radius: 26px;
+      box-shadow: -4px 2px 12px rgba(76, 29, 149, 0.16);
+    }
+    .google-signin-btn {
+      background: #ffffff;
+      color: #1e293b;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+    .google-signin-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+    .google-signin-btn:active { transform: scale(0.97); }
+
+    .user-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 5px 14px 5px 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .user-pill:hover { background: rgba(255, 255, 255, 0.24); }
+    .user-pill img, .user-pill-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #ede9fe;
+      color: #5b21b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    /* ২-কলাম মূল ওয়ার্কস্পেস */
+    .workspace {
+      flex: 1;
+      display: flex;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* বাম ও মাঝের প্রশস্ত চ্যাট কলাম */
+    .chat-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+    }
+    .chat-sub-header {
+      background: #f0fdf4;
+      padding: 9px 18px;
+      border-bottom: 1px solid #bbf7d0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chat-sub-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #166534;
+    }
+    .clear-chat-btn {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(185, 28, 28, 0.08);
+      transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease, border-color 0.18s ease;
+    }
+    .clear-chat-btn:hover {
+      background: #fecaca;
+      border-color: #fca5a5;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18), 0 5px 12px rgba(185, 28, 28, 0.18);
+    }
+    .clear-chat-btn:active {
+      transform: scale(0.96);
+      box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.24), 0 2px 6px rgba(185, 28, 28, 0.16);
+    }
+
+    .mess-bar {
+      background: #f8fafc;
+      padding: 10px 18px;
+      border-bottom: 1px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr 1.3fr;
+      gap: 10px;
+    }
+    .field-wrap label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .mess-bar input {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+    }
+    .mess-bar input:focus {
+      border-color: #15803d;
+      box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.12);
+    }
+
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: #f8fafc;
+    }
+    .msg {
+      position: relative;
+      max-width: 82%;
+      font-size: 15px;
+      font-weight: 450;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.editing {
+      width: 78%;
+      padding: 8px 12px;
+    }
+    .msg strong {
+      font-weight: 700;
+    }
+
+    /* বটের উত্তর: রঙিন বক্স/বাবল ছাড়া খোলা ও পরিচ্ছন্ন লেখা */
+    .bot {
+      background: transparent;
+      color: #0f172a;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 4px 8px 4px 14px;
+      border-left: 3px solid #16a34a;
+      align-self: flex-start;
+      max-width: 90%;
+    }
+    .bot strong {
+      color: #0f172a;
+    }
+
+    /* ইউজারের প্রশ্ন/মেসেজ: রঙিন বাবল ছাড়া খোলা ও পরিচ্ছন্ন লেখা */
+    .user {
+      background: transparent;
+      color: #1e293b;
+      font-weight: 500;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 4px 28px 4px 10px;
+      border-right: 3px solid #94a3b8;
+      align-self: flex-end;
+      text-align: right;
+      max-width: 82%;
+    }
+    .meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+      margin-top: 6px;
+      display: block;
+    }
+
+    /* মেসেজ এডিট বাটন */
+    .msg-actions {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .msg-act-btn {
+      background: transparent;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.65;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 5px;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .user .msg-act-btn {
+      color: #475569;
+    }
+    .msg:hover .msg-act-btn {
+      opacity: 1;
+    }
+    .user .msg-act-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* ইনলাইন এডিট বক্স */
+    .msg-edit-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .msg-edit-input {
+      width: 100%;
+      min-height: 54px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 14.5px;
+      font-weight: 500;
+      resize: vertical;
+      outline: none;
+      text-align: left;
+    }
+    .msg-edit-input:focus {
+      border-color: #15803d;
+    }
+    .msg-edit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+    }
+    .msg-edit-cancel {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .msg-edit-save {
+      background: #15803d;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 15px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.2);
+    }
+
+    /* স্মুথ টাইপিং ইন্ডিকেটর */
+    .typing-bubble {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      align-self: flex-start;
+      padding: 6px 8px 6px 14px;
+      border-left: 3px solid #16a34a;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .typing-dot {
+      width: 7px;
+      height: 7px;
+      background: #15803d;
+      border-radius: 50%;
+      animation: messTypingBounce 1.3s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0s; }
+    @keyframes messTypingBounce {
+      0%, 80%, 100% { transform: scale(0.55); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* স্লিম ও পরিচ্ছন্ন ইনপুট বক্স */
+    .input-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    .input-area input {
+      flex: 1;
+      padding: 8px 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-area input::placeholder {
+      color: #64748b;
+      font-weight: 400;
+      font-size: 13px;
+    }
+    .input-area input:focus {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+    }
+    .input-area button {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.22);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .input-area button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.28);
+    }
+    .input-area button:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ডান পাশের স্থায়ী স্ক্রলযোগ্য সাইডবার */
+    .feedback-sidebar {
+      width: 390px;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      min-height: 0;
+    }
+
+    /* একবারের মেস / স্টুডেন্ট প্রোফাইল মডাল */
+    .profile-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .profile-modal-backdrop.show { display: flex; }
+    .profile-modal {
+      width: 100%;
+      max-width: 410px;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+    }
+    .profile-modal-head {
+      background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%);
+      color: #ffffff;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .profile-modal-head h3 { font-size: 16px; font-weight: 700; }
+    .profile-modal-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .profile-modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .google-user-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .google-user-banner img, .google-banner-fallback {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #6d28d9;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex: none;
+    }
+    .profile-modal-body label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .profile-modal-body input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+    }
+    .profile-save-btn {
+      background: #15803d;
+      color: #ffffff;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    /* মোবাইল ও ট্যাবলেট রেসপন্সিভ */
+    @media (max-width: 900px) {
+      html, body { height: auto; overflow-y: auto; }
+      .shell { height: auto; min-height: 100dvh; }
+      .workspace { flex-direction: column; overflow: visible; }
+      .chat-column { border-right: none; border-bottom: 1px solid #cbd5e1; min-height: 78dvh; }
+      .feedback-sidebar { width: 100%; height: auto; }
+      .brand-area { padding: 0 12px; }
+      .brand-title { font-size: 17px; }
+      .purple-auth-zone { padding: 0 12px 0 18px; }
+      .google-signin-btn { padding: 7px 12px; font-size: 12px; }
+      .mess-bar { grid-template-columns: 1fr; gap: 8px; }
+      .msg, .msg.editing, .bot, .user { max-width: 92%; width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- ওপরের নেভিগেশন বার -->
+    <header class="topbar">
+      <div class="brand-area">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <rect x="2.5" y="10.5" width="11" height="9.5" rx="2.8" fill="rgba(255, 255, 255, 0.16)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <rect x="18.5" y="10.5" width="11" height="9.5" rx="2.8" fill="rgba(255, 255, 255, 0.16)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            <path d="M13.5 13.5C14.8 12.2 17.2 12.2 18.5 13.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M1 12.5H2.5M29.5 12.5H31" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M5.5 13L7.5 17M21.5 13L23.5 17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+          </svg>
+        </div>
+        <span class="brand-title">Mess Bazar</span>
+      </div>
+
+      <!-- ডান পাশের বেগুনি সেকশনে একক Continue with Google অপশন -->
+      <div class="purple-auth-zone" id="googleAuthZone">
+        <button type="button" class="google-signin-btn" id="googleSignInBtn">
+          <svg width="18" height="18" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- মূল ২-কলাম অংশ -->
+    <main class="workspace">
+      <!-- বাম ও মাঝের চ্যাট কলাম -->
+      <section class="chat-column">
+        <div class="chat-sub-header">
+          <span class="chat-sub-title">AI অর্ডার অ্যাসিস্ট্যান্ট</span>
+          <button type="button" class="clear-chat-btn" id="clearChatBtn" title="ব্রাউজারের পর্দা থেকে চ্যাট ইতিহাস মুছে ফেলুন">🗑️ চ্যাট মুছুন</button>
+        </div>
+
+        <div class="mess-bar">
+          <div class="field-wrap">
+            <label for="messName">মেসের নাম বা স্টুডেন্টের নাম</label>
+            <input type="text" id="messName" placeholder="নাম লিখুন" />
+          </div>
+          <div class="field-wrap">
+            <label for="phone">মোবাইল নম্বর</label>
+            <input type="tel" id="phone" placeholder="" />
+          </div>
+          <div class="field-wrap">
+            <label for="zone">ডেলিভারি এলাকা ও ঠিকানা</label>
+            <input type="text" id="zone" placeholder="এলাকা ও রোড/বাসা লিখুন" />
+          </div>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <form class="input-area" id="chatForm">
+          <input type="text" id="msgInput" placeholder="আপনার অর্ডারের তালিকা লিখুন..." autocomplete="off" />
+          <button type="submit" id="sendBtn">পাঠান</button>
+        </form>
+      </section>
+
+      <!-- ডান পাশের স্থায়ী স্ক্রলযোগ্য ফিডব্যাক ও বাজারের ছবি সাইডবার -->
+      <aside class="feedback-sidebar" id="msRevSidebar"></aside>
+    </main>
+  </div>
+
+  <!-- একবারের মেস / স্টুডেন্ট প্রোফাইল মডাল -->
+  <div class="profile-modal-backdrop" id="profileModalBackdrop">
+    <div class="profile-modal">
+      <div class="profile-modal-head">
+        <h3>মেস বা স্টুডেন্ট প্রোফাইল সেটআপ</h3>
+        <button type="button" class="profile-modal-close" id="closeProfileModal">✕</button>
+      </div>
+      <form class="profile-modal-body" id="profileSetupForm">
+        <div class="google-user-banner" id="googleBannerInfo"></div>
+        <div>
+          <label for="profMessName">মেসের নাম বা স্টুডেন্টের নাম</label>
+          <input type="text" id="profMessName" placeholder="নাম লিখুন" required />
+        </div>
+        <div>
+          <label for="profPhone">মোবাইল নম্বর</label>
+          <input type="tel" id="profPhone" placeholder="" required />
+        </div>
+        <div>
+          <label for="profZone">ডেলিভারি এলাকা ও ঠিকানা</label>
+          <input type="text" id="profZone" placeholder="এলাকা ও রোড/বাসা লিখুন" required />
+        </div>
+        <button type="submit" class="profile-save-btn">প্রোফাইল সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // লাইভ ডোমেইন ও SSL চালু হলে আপনার Google OAuth Client ID এখানে বসাবেন
+    const GOOGLE_CLIENT_ID = "";
+
+    const messInput = document.getElementById("messName");
+    const phoneInput = document.getElementById("phone");
+    const zoneInput = document.getElementById("zone");
+    const chatBox = document.getElementById("chatBox");
+    const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+
+    const authZone = document.getElementById("googleAuthZone");
+    const profileModalBackdrop = document.getElementById("profileModalBackdrop");
+    const googleBannerInfo = document.getElementById("googleBannerInfo");
+    const profMessName = document.getElementById("profMessName");
+    const profPhone = document.getElementById("profPhone");
+    const profZone = document.getElementById("profZone");
+
+    let pendingAfterProfileCallback = null;
+    let chatHistory = [];
+    let editingMsgId = null;
+    let editingOriginalText = "";
+    let isGenerating = false;
+    let activeAbortController = null;
+    let activeRequestId = 0;
+
+    const WELCOME_HTML = `<span style="color:#15803d;font-weight:700;">আসসালামু আলাইকুম!</span> <span style="color:#6d28d9;font-weight:800;">Mess Bazar</span><span style="color:#0f172a;font-weight:600;">-এ স্বাগতম।</span><br/><span style="color:#d97706;font-weight:600;">আজকের বাজার অর্ডার করতে</span> <span style="color:#0284c7;font-weight:600;">নিচে লিখুন।</span>`;
+
+    function getCleanPhone() {
+      return phoneInput.value.trim();
+    }
+
+    function getPhoneStorageKey(phone) {
+      return phone.length >= 11 ? `messbazar_chat_phone_${phone}` : "messbazar_chat_guest";
+    }
+
+    function hasUserSeenWelcome() {
+      try {
+        const phone = getCleanPhone();
+        if (phone.length >= 11) {
+          return localStorage.getItem(`messbazar_welcomed_phone_${phone}`) === "1";
+        }
+        return localStorage.getItem("messbazar_welcomed_guest") === "1";
+      } catch {
+        return false;
+      }
+    }
+
+    function markUserWelcomeSeen() {
+      try {
+        const phone = getCleanPhone();
+        if (phone.length >= 11) {
+          localStorage.setItem(`messbazar_welcomed_phone_${phone}`, "1");
+        } else {
+          localStorage.setItem("messbazar_welcomed_guest", "1");
+        }
+      } catch {
+        // স্টোরেজ পূর্ণ হলে উপেক্ষা করবে
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    }
+
+    function cancelOngoingRequest() {
+      activeRequestId += 1;
+      if (activeAbortController) {
+        activeAbortController.abort();
+        activeAbortController = null;
+      }
+      isGenerating = false;
+      sendBtn.disabled = false;
+    }
+
+    function saveChatHistory() {
+      try {
+        const trimmed = chatHistory.slice(-40);
+        chatHistory = trimmed;
+        const serialized = JSON.stringify(trimmed);
+        const phone = getCleanPhone();
+        localStorage.setItem(getPhoneStorageKey(phone), serialized);
+      } catch {
+        // স্টোরেজ পূর্ণ হলে উপেক্ষা করবে
+      }
+    }
+
+    function loadChatHistory() {
+      try {
+        const phone = getCleanPhone();
+        const raw = localStorage.getItem(getPhoneStorageKey(phone)) || "[]";
+        const parsed = JSON.parse(raw);
+        chatHistory = Array.isArray(parsed) ? parsed : [];
+        if (chatHistory.length > 0) {
+          markUserWelcomeSeen();
+        }
+      } catch {
+        chatHistory = [];
+      }
+      editingMsgId = null;
+      editingOriginalText = "";
+      renderChatHistory();
+    }
+
+    function startEditMessage(msgId, originalText = "") {
+      editingMsgId = msgId;
+      editingOriginalText = String(originalText || "").trim();
+      renderChatHistory();
+    }
+
+    function cancelEditMessage() {
+      editingMsgId = null;
+      editingOriginalText = "";
+      renderChatHistory();
+    }
+
+    async function submitEditedMessage(msgId, newText) {
+      const cleanText = newText.trim();
+      if (!cleanText) return;
+
+      // কোনো পরিবর্তন না হলে "পাঠান" চাপলেও কাজ করবে না
+      if (cleanText === editingOriginalText) {
+        return;
+      }
+
+      const phone = getCleanPhone();
+      const locationText = zoneInput.value.trim();
+
+      if (!phone || phone.length < 11) {
+        alert("অর্ডার কনফার্ম করার জন্য ওপরে আপনার ১১ সংখ্যার মোবাইল নম্বরটি দিন।");
+        phoneInput.focus();
+        return;
+      }
+      if (!locationText) {
+        alert("অনুগ্রহ করে ডেলিভারি এলাকা ও ঠিকানা লিখুন।");
+        zoneInput.focus();
+        return;
+      }
+
+      const targetIndex = chatHistory.findIndex((item) => item.id === msgId);
+      if (targetIndex === -1) return;
+
+      cancelOngoingRequest();
+
+      const turnIndex = chatHistory
+        .slice(0, targetIndex)
+        .filter((item) => item.sender === "user").length;
+
+      chatHistory = chatHistory.slice(0, targetIndex);
+      chatHistory.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        text: cleanText,
+        sender: "user",
+        slot: ""
+      });
+
+      markUserWelcomeSeen();
+      editingMsgId = null;
+      editingOriginalText = "";
+      saveChatHistory();
+      renderChatHistory();
+
+      await fetchBotReply(cleanText, phone, locationText, turnIndex);
+    }
+
+    function renderChatHistory() {
+      const activeEditBox = chatBox.querySelector(".msg-edit-input");
+      const preservedEditDraft = activeEditBox ? activeEditBox.value : null;
+
+      chatBox.innerHTML = "";
+
+      if (chatHistory.length === 0 && !hasUserSeenWelcome()) {
+        const welcomeDiv = document.createElement("div");
+        welcomeDiv.className = "msg bot welcome-msg";
+        welcomeDiv.innerHTML = WELCOME_HTML;
+        chatBox.appendChild(welcomeDiv);
+      }
+
+      let lastUserIndex = -1;
+      for (let i = chatHistory.length - 1; i >= 0; i--) {
+        if (chatHistory[i].sender === "user") {
+          lastUserIndex = i;
+          break;
+        }
+      }
+
+      chatHistory.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = `msg ${item.sender}`;
+
+        if (item.sender === "user" && editingMsgId === item.id) {
+          div.classList.add("editing");
+          const wrap = document.createElement("div");
+          wrap.className = "msg-edit-wrap";
+
+          const textarea = document.createElement("textarea");
+          textarea.className = "msg-edit-input";
+          textarea.value = preservedEditDraft !== null ? preservedEditDraft : item.text;
+
+          const btnRow = document.createElement("div");
+          btnRow.className = "msg-edit-actions";
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "msg-edit-cancel";
+          cancelBtn.textContent = "বাতিল";
+          cancelBtn.addEventListener("click", cancelEditMessage);
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "msg-edit-save";
+          saveBtn.textContent = "পাঠান";
+          saveBtn.addEventListener("click", () => submitEditedMessage(item.id, textarea.value));
+
+          textarea.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submitEditedMessage(item.id, textarea.value);
+            } else if (e.key === "Escape") {
+              cancelEditMessage();
+            }
+          });
+
+          btnRow.appendChild(cancelBtn);
+          btnRow.appendChild(saveBtn);
+          wrap.appendChild(textarea);
+          wrap.appendChild(btnRow);
+          div.appendChild(wrap);
+          chatBox.appendChild(div);
+
+          setTimeout(() => {
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+          }, 0);
+          return;
+        }
+
+        div.innerHTML = formatChatText(item.text);
+
+        if (item.slot) {
+          const span = document.createElement("span");
+          span.className = "meta";
+          span.textContent = `ডেলিভারি স্লট: ${item.slot}`;
+          div.appendChild(span);
+        }
+
+        if (item.sender === "user" && idx === lastUserIndex) {
+          const actionsDiv = document.createElement("div");
+          actionsDiv.className = "msg-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "msg-act-btn";
+          editBtn.title = "সর্বশেষ পাঠানো এই লেখাটি এডিট করে আবার পাঠান";
+          editBtn.textContent = "✎";
+          editBtn.addEventListener("click", () => startEditMessage(item.id, item.text));
+          actionsDiv.appendChild(editBtn);
+
+          div.appendChild(actionsDiv);
+        }
+
+        chatBox.appendChild(div);
+      });
+
+      if (isGenerating) {
+        const typingDiv = document.createElement("div");
+        typingDiv.id = "aiTypingIndicator";
+        typingDiv.className = "typing-bubble";
+        typingDiv.innerHTML = `
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        `;
+        chatBox.appendChild(typingDiv);
+      }
+
+      clearChatBtn.style.display = chatHistory.length > 0 ? "inline-flex" : "none";
+      if (!editingMsgId) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    clearChatBtn.addEventListener("click", () => {
+      if (!confirm("আপনি কি আপনার ব্রাউজারের পর্দা থেকে চ্যাট ইতিহাস মুছে ফেলতে চান?")) return;
+      markUserWelcomeSeen();
+      cancelOngoingRequest();
+      const phone = getCleanPhone();
+      chatHistory = [];
+      editingMsgId = null;
+      editingOriginalText = "";
+      localStorage.removeItem(getPhoneStorageKey(phone));
+      renderChatHistory();
+    });
+
+    function getSavedProfile() {
+      try {
+        const raw = localStorage.getItem("messbazar_google_profile") || localStorage.getItem("messos_google_profile");
+        return JSON.parse(raw || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function applyProfileToUI(profile) {
+      if (!profile) return;
+      if (profile.mess_name) {
+        messInput.value = profile.mess_name;
+        localStorage.setItem("mess_name", profile.mess_name);
+      }
+      if (profile.phone) {
+        phoneInput.value = profile.phone;
+        localStorage.setItem("mess_phone", profile.phone);
+      }
+      if (profile.zone) {
+        zoneInput.value = profile.zone;
+        localStorage.setItem("mess_zone", profile.zone);
+      }
+
+      const displayName = profile.mess_name || profile.google_name || "Mess Bazar";
+      const safeName = escapeHtml(displayName);
+      const avatarHtml = profile.avatar_url
+        ? `<img src="${escapeHtml(profile.avatar_url)}" alt="Profile" />`
+        : `<span class="user-pill-avatar">${safeName.charAt(0).toUpperCase()}</span>`;
+
+      authZone.innerHTML = `
+        <button type="button" class="user-pill" id="editProfilePill" title="প্রোফাইল তথ্য আপডেট করুন">
+          ${avatarHtml}
+          <span>${safeName}</span>
+        </button>
+      `;
+      document.getElementById("editProfilePill").addEventListener("click", () => {
+        openProfileSetupModal(profile);
+      });
+    }
+
+    function parseJwt(token) {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+      );
+      return JSON.parse(jsonPayload);
+    }
+
+    function openProfileSetupModal(googleData = {}, callback = null) {
+      pendingAfterProfileCallback = callback;
+      const existing = getSavedProfile() || {};
+      const gName = googleData.google_name || existing.google_name || "";
+      const gEmail = googleData.email || existing.email || "";
+      const gPic = googleData.avatar_url || existing.avatar_url || "";
+
+      if (gEmail) {
+        googleBannerInfo.innerHTML = `
+          ${gPic ? `<img src="${escapeHtml(gPic)}" alt="Avatar" />` : `<div class="google-banner-fallback">${escapeHtml(gName || gEmail).charAt(0).toUpperCase()}</div>`}
+          <div>
+            <div style="font-size:13.5px;font-weight:700;color:#1e1b4b;">${escapeHtml(gName || "Google Account")}</div>
+            <div style="font-size:12px;color:#5b21b6;">${escapeHtml(gEmail)}</div>
+          </div>
+        `;
+      } else {
+        googleBannerInfo.innerHTML = `
+          <div class="google-banner-fallback">G</div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#1e1b4b;">Google অ্যাকাউন্ট সংযোগ</div>
+            <div style="font-size:11.5px;color:#5b21b6;">লাইভ সার্ভারে Google Client ID যুক্ত করলে শিক্ষার্থীর আসল Gmail এখানে অটো-ফিল হবে</div>
+          </div>
+        `;
+      }
+
+      profMessName.value = existing.mess_name || messInput.value.trim() || "";
+      profPhone.value = existing.phone || getCleanPhone() || "";
+      profZone.value = existing.zone || zoneInput.value.trim() || "";
+
+      profileModalBackdrop.dataset.email = gEmail;
+      profileModalBackdrop.dataset.googleName = gName;
+      profileModalBackdrop.dataset.avatarUrl = gPic;
+      profileModalBackdrop.classList.add("show");
+    }
+
+    function triggerGoogleAuth(afterCallback = null) {
+      const existing = getSavedProfile();
+      if (existing && existing.mess_name && existing.phone) {
+        applyProfileToUI(existing);
+        if (afterCallback) afterCallback(existing);
+        return;
+      }
+
+      if (GOOGLE_CLIENT_ID && window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (response) => {
+            const payload = parseJwt(response.credential);
+            openProfileSetupModal({
+              email: payload.email,
+              google_name: payload.name,
+              avatar_url: payload.picture
+            }, afterCallback);
+          }
+        });
+        google.accounts.id.prompt();
+      } else {
+        openProfileSetupModal({}, afterCallback);
+      }
+    }
+
+    window.MessBazarAuth = {
+      getProfile: getSavedProfile,
+      ensureProfile: triggerGoogleAuth
+    };
+    window.MessOSAuth = window.MessBazarAuth;
+
+    const signInBtn = document.getElementById("googleSignInBtn");
+    if (signInBtn) {
+      signInBtn.addEventListener("click", () => triggerGoogleAuth());
+    }
+
+    document.getElementById("closeProfileModal").addEventListener("click", () => {
+      profileModalBackdrop.classList.remove("show");
+      pendingAfterProfileCallback = null;
+    });
+
+    document.getElementById("profileSetupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const locationText = profZone.value.trim();
+      const profileData = {
+        email: profileModalBackdrop.dataset.email || "",
+        google_name: profileModalBackdrop.dataset.googleName || "",
+        avatar_url: profileModalBackdrop.dataset.avatarUrl || "",
+        mess_name: profMessName.value.trim(),
+        phone: profPhone.value.trim(),
+        zone: locationText,
+        address: locationText
+      };
+
+      localStorage.setItem("messbazar_google_profile", JSON.stringify(profileData));
+      applyProfileToUI(profileData);
+      loadChatHistory();
+      profileModalBackdrop.classList.remove("show");
+
+      try {
+        await fetch("/api/profile/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(profileData)
+        });
+      } catch {
+        // লোকাল স্টোরেজে সংরক্ষিত হয়েছে
+      }
+
+      if (pendingAfterProfileCallback) {
+        const cb = pendingAfterProfileCallback;
+        pendingAfterProfileCallback = null;
+        cb(profileData);
+      }
+    });
+
+    const initialProfile = getSavedProfile();
+    if (initialProfile) {
+      applyProfileToUI(initialProfile);
+    } else {
+      messInput.value = localStorage.getItem("mess_name") || "";
+      phoneInput.value = localStorage.getItem("mess_phone") || "";
+      zoneInput.value = localStorage.getItem("mess_zone") || "";
+    }
+    loadChatHistory();
+
+    function syncFieldsToStorage() {
+      localStorage.setItem("mess_name", messInput.value.trim());
+      localStorage.setItem("mess_phone", getCleanPhone());
+      localStorage.setItem("mess_zone", zoneInput.value.trim());
+    }
+
+    [messInput, phoneInput, zoneInput].forEach((el) => {
+      el.addEventListener("input", () => {
+        syncFieldsToStorage();
+      });
+      el.addEventListener("change", () => {
+        syncFieldsToStorage();
+        if (el === phoneInput) {
+          cancelOngoingRequest();
+          loadChatHistory();
+        }
+      });
+    });
+
+    function formatChatText(rawText) {
+      const escaped = String(rawText || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function appendMessage(text, sender, slot = "") {
+      markUserWelcomeSeen();
+      const msgItem = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        text: text,
+        sender: sender,
+        slot: slot
+      };
+      chatHistory.push(msgItem);
+      saveChatHistory();
+      renderChatHistory();
+    }
+
+    async function fetchBotReply(text, phone, locationText, editTurnIndex = null) {
+      cancelOngoingRequest();
+      const controller = new AbortController();
+      activeAbortController = controller;
+      const reqId = activeRequestId;
+
+      isGenerating = true;
+      sendBtn.disabled = true;
+      renderChatHistory();
+
+      try {
+        const payload = {
+          session_id: phone,
+          mess_name: messInput.value.trim() || "মেস সদস্য",
+          zone: locationText,
+          address: locationText,
+          message: text
+        };
+        if (editTurnIndex !== null) {
+          payload.edit_turn_index = editTurnIndex;
+        }
+
+        const res = await fetch("/api/chat/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const data = await res.json();
+        if (reqId !== activeRequestId) return;
+
+        isGenerating = false;
+        activeAbortController = null;
+        sendBtn.disabled = false;
+
+        if (res.ok) {
+          appendMessage(data.reply, "bot", data.delivery_slot);
+        } else {
+          const errMsg = typeof data.detail === "string"
+            ? data.detail
+            : "দুঃখিত, এই মুহূর্তে সংযোগে সমস্যা হচ্ছে। একটু পর আবার চেষ্টা করুন।";
+          appendMessage(errMsg, "bot");
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        if (reqId !== activeRequestId) return;
+
+        isGenerating = false;
+        activeAbortController = null;
+        sendBtn.disabled = false;
+        appendMessage("ইন্টারনেট সংযোগ চেক করুন।", "bot");
+      }
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isGenerating) return;
+
+      syncFieldsToStorage();
+      const text = msgInput.value.trim();
+      const phone = getCleanPhone();
+      const locationText = zoneInput.value.trim();
+
+      if (!phone || phone.length < 11) {
+        alert("অর্ডার কনফার্ম করার জন্য ওপরে আপনার ১১ সংখ্যার মোবাইল নম্বরটি দিন।");
+        phoneInput.focus();
+        return;
+      }
+      if (!locationText) {
+        alert("অনুগ্রহ করে ডেলিভারি এলাকা ও ঠিকানা লিখুন।");
+        zoneInput.focus();
+        return;
+      }
+      if (!text) {
+        msgInput.focus();
+        return;
+      }
+
+      markUserWelcomeSeen();
+      editingMsgId = null;
+      editingOriginalText = "";
+      appendMessage(text, "user");
+      msgInput.value = "";
+      await fetchBotReply(text, phone, locationText, null);
+    });
+  </script>
+  <script src="/review_widget.js"></script>
+</body>
+</html>

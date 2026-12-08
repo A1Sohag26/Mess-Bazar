@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khulna Mess Bazar — অল-ইন-ওয়ান মাস্টার হাব</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background: #f1f5f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* পাসওয়ার্ড লক স্ক্রিন */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #052e16 0%, #14532d 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .lock-overlay.unlocked { display: none; }
+    .lock-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 400px;
+      padding: 28px 24px;
+      border-radius: 14px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      text-align: center;
+    }
+    .lock-icon { font-size: 38px; margin-bottom: 10px; }
+    .lock-title { font-size: 20px; font-weight: 700; color: #14532d; margin-bottom: 6px; }
+    .lock-sub { font-size: 13px; color: #64748b; margin-bottom: 18px; line-height: 1.5; }
+    .lock-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .lock-input:focus { border-color: #16a34a; }
+    .lock-btn {
+      width: 100%;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .lock-btn:hover { background: #15803d; }
+    .lock-error { color: #dc2626; font-size: 13px; margin-top: 10px; font-weight: 600; min-height: 18px; }
+    .hash-box {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      padding: 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12px;
+      word-break: break-all;
+      color: #0f172a;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    /* টপ কন্ট্রোল বার */
+    .topbar {
+      background: #14532d;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.28); }
+    .btn.active { background: #22c55e; color: #052e16; border-color: #22c55e; }
+    .btn.refresh-all { background: #f59e0b; color: #1e1b18; border-color: #f59e0b; }
+    .btn.lock-now { background: #ef4444; color: #fff; border-color: #ef4444; }
+
+    /* মূল গ্রিড লেআউট */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 10px;
+      height: calc(100vh - 52px);
+    }
+    .workspace.single-mode { grid-template-columns: 1fr; }
+
+    .panel {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .panel.hidden { display: none; }
+
+    .panel-header {
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .mini-reload {
+      background: #e2e8f0;
+      border: none;
+      border-radius: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .mini-reload:hover { background: #cbd5e1; }
+
+    iframe { width: 100%; flex: 1; border: none; }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; overflow-y: auto; }
+      .panel { min-height: 550px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- সিকিউরিটি লক স্ক্রিন -->
+  <div class="lock-overlay" id="lock-screen">
+    <div class="lock-card" id="login-mode">
+      <div class="lock-icon">🔐</div>
+      <div class="lock-title">Mess Bazar মাস্টার হাব</div>
+      <div class="lock-sub">অ্যাডমিন ও রাইডার প্যানেল দেখতে আপনার গোপন পাসওয়ার্ড দিন</div>
+      <input type="password" id="pass-input" class="lock-input" placeholder="মাস্টার পাসওয়ার্ড লিখুন..." autocomplete="off" onkeypress="if(event.key==='Enter') verifyPassword()" />
+      <button class="lock-btn" onclick="verifyPassword()">আনলক করুন</button>
+      <div class="lock-error" id="lock-error"></div>
+    </div>
+
+    <!-- প্রথমবার Hash তৈরির সেটআপ বক্স -->
+    <div class="lock-card" id="setup-mode" style="display:none;">
+      <div class="lock-icon">🛡️</div>
+      <div class="lock-title">নতুন Hash পাসওয়ার্ড সেট করুন</div>
+      <div class="lock-sub">নিচে আপনার গোপন পাসওয়ার্ড লিখুন, সেটির SHA-256 Hash তৈরি হবে:</div>
+      <input type="password" id="new-pass-input" class="lock-input" placeholder="আপনার গোপন পাসওয়ার্ড লিখুন..." autocomplete="off" oninput="generateHashPreview()" />
+      <div class="hash-box" id="hash-output">এখানে Hash কোড দেখাবে...</div>
+      <button class="lock-btn" style="margin-top:12px;" onclick="copyGeneratedHash()">📋 Hash কোড কপি করুন</button>
+      <div class="lock-sub" style="margin-top:10px; margin-bottom:0;">কপি করা কোডটি <b>hub.html</b> ফাইলের <b>SAVED_PASSWORD_HASH</b>-এ বসিয়ে সেভ করুন।</div>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">🌿 খুলনা Mess Bazar — অল-ইন-ওয়ান মাস্টার হাব</div>
+    <div class="controls">
+      <button class="btn active" id="btn-all" onclick="setView('all')">⊞ সব একসাথে (৩ কলাম)</button>
+      <button class="btn" id="btn-customer" onclick="setView('customer')">🛒 কাস্টমার চ্যাট</button>
+      <button class="btn" id="btn-admin" onclick="setView('admin')">⚙️ অ্যাডমিন প্যানেল</button>
+      <button class="btn" id="btn-delivery" onclick="setView('delivery')">🚚 রাইডার চেকলিস্ট</button>
+      <button class="btn refresh-all" onclick="reloadAll()">🔄 সব রিফ্রেশ</button>
+      <button class="btn lock-now" onclick="lockHub()">🔒 লক</button>
+    </div>
+  </div>
+
+  <div class="workspace" id="workspace">
+    <div class="panel" id="panel-customer">
+      <div class="panel-header">
+        <span>🛒 কাস্টমার অ্যাপ (index.html)</span>
+        <button class="mini-reload" onclick="reloadFrame('frame-customer')">↻ রিলোড</button>
+      </div>
+      <iframe id="frame-customer" data-src="/"></iframe>
+    </div>
+
+    <div class="panel" id="panel-admin">
+      <div class="panel-header">
+        <span>⚙️ অ্যাডমিন প্যানেল (admin.html)</span>
+        <button class="mini-reload" onclick="reloadFrame('frame-admin')">↻ রিলোড</button>
+      </div>
+      <iframe id="frame-admin" data-src="/admin.html"></iframe>
+    </div>
+
+    <div class="panel" id="panel-delivery">
+      <div class="panel-header">
+        <span>🚚 রাইডার ডেলিভারি (delivery.html)</span>
+        <button class="mini-reload" onclick="reloadFrame('frame-delivery')">↻ রিলোড</button>
+      </div>
+      <iframe id="frame-delivery" data-src="/delivery.html"></iframe>
+    </div>
+  </div>
+
+  <script>
+    // এখানে আপনার তৈরি করা ৬৪ অক্ষরের SHA-256 Hash কোডটি ডাবল কোটেশনের ভেতরে বসান
+    const SAVED_PASSWORD_HASH = "2bf928b9841839faf099fbfe6c9594bbd6da3a71ee1b361bde43bd27aca1b3d8";
+
+    async function sha256(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function initLock() {
+      if (!SAVED_PASSWORD_HASH) {
+        document.getElementById('login-mode').style.display = 'none';
+        document.getElementById('setup-mode').style.display = 'block';
+        return;
+      }
+      if (sessionStorage.getItem('messbazar_hub_unlocked') === SAVED_PASSWORD_HASH) {
+        unlockHub();
+      }
+    }
+
+    async function generateHashPreview() {
+      const val = document.getElementById('new-pass-input').value;
+      const out = document.getElementById('hash-output');
+      if (!val) {
+        out.textContent = "এখানে Hash কোড দেখাবে...";
+        return;
+      }
+      out.textContent = await sha256(val);
+    }
+
+    function copyGeneratedHash() {
+      const text = document.getElementById('hash-output').textContent;
+      if (text.length === 64) {
+        navigator.clipboard.writeText(text);
+        alert("SHA-256 Hash কপি হয়েছে! এবার hub.html ফাইলের SAVED_PASSWORD_HASH-এ পেস্ট করে সেভ করুন।");
+      }
+    }
+
+    async function verifyPassword() {
+      const input = document.getElementById('pass-input').value;
+      const err = document.getElementById('lock-error');
+      if (!input) {
+        err.textContent = "অনুগ্রহ করে পাসওয়ার্ড লিখুন।";
+        return;
+      }
+      const inputHash = await sha256(input);
+      if (inputHash === SAVED_PASSWORD_HASH) {
+        sessionStorage.setItem('messbazar_hub_unlocked', SAVED_PASSWORD_HASH);
+        err.textContent = "";
+        document.getElementById('pass-input').value = "";
+        unlockHub();
+      } else {
+        err.textContent = "❌ ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।";
+      }
+    }
+
+    function unlockHub() {
+      document.getElementById('lock-screen').classList.add('unlocked');
+      document.querySelectorAll('iframe').forEach(f => {
+        const target = f.getAttribute('data-src');
+        if (!f.src || f.src === 'about:blank') {
+          f.src = target;
+        }
+      });
+    }
+
+    function lockHub() {
+      sessionStorage.removeItem('messbazar_hub_unlocked');
+      document.querySelectorAll('iframe').forEach(f => {
+        f.src = 'about:blank';
+      });
+      document.getElementById('lock-screen').classList.remove('unlocked');
+    }
+
+    function setView(mode) {
+      const ws = document.getElementById('workspace');
+      const panels = ['customer', 'admin', 'delivery'];
+      document.querySelectorAll('.controls .btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + mode).classList.add('active');
+
+      if (mode === 'all') {
+        ws.classList.remove('single-mode');
+        panels.forEach(p => document.getElementById('panel-' + p).classList.remove('hidden'));
+      } else {
+        ws.classList.add('single-mode');
+        panels.forEach(p => {
+          const el = document.getElementById('panel-' + p);
+          if (p === mode) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+      }
+    }
+
+    function reloadFrame(id) {
+      const f = document.getElementById(id);
+      f.src = f.getAttribute('data-src');
+    }
+
+    function reloadAll() {
+      ['frame-customer', 'frame-admin', 'frame-delivery'].forEach(reloadFrame);
+    }
+
+    initLock();
+  </script>
+</body>
+</html>
